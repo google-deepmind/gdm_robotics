@@ -20,7 +20,6 @@ from gdm_robotics.interfaces import types as gdmr_types
 import gymnasium
 from gymnasium import spaces
 import numpy as np
-import tree
 
 from absl.testing import absltest
 from absl.testing import parameterized
@@ -112,7 +111,7 @@ class GymEnvToGdmrEnvWrapperTest(parameterized.TestCase):
   def test_spec_conversion(
       self,
       gym_space: gymnasium.Space,
-      expected_spec: tree.Structure[specs.Array],  # pyrefly: ignore[invalid-type-var]
+      expected_spec: gdmr_types.PyTree[specs.Array],
   ):
     self.assertEqual(
         gymnasium_env_to_gdmr_env_wrapper.convert_gym_space_to_spec(gym_space),

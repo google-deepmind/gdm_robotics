@@ -15,7 +15,6 @@ import dm_env
 from dm_env import specs
 from gdm_robotics.interfaces import types
 import numpy as np
-import tree
 from absl.testing import absltest
 
 
@@ -49,7 +48,7 @@ class GenerateTimestepFromSpecTest(absltest.TestCase):
     # Validate reward, discount, and observation against their specs.
     spec.reward.validate(timestep.reward)
     spec.discount.validate(timestep.discount)
-    tree.map_structure(
+    types.tree_map(
         lambda spec, value: spec.validate(value),
         spec.observation,
         timestep.observation,
@@ -80,7 +79,7 @@ class GenerateTimestepFromSpecTest(absltest.TestCase):
 
     self.assertIsInstance(timestep, dm_env.TimeStep)
     self.assertEqual(timestep.step_type, dm_env.StepType.FIRST)
-    tree.map_structure(
+    types.tree_map(
         lambda spec, value: spec.validate(value),
         spec.observation,
         timestep.observation,

@@ -29,6 +29,7 @@ dependencies = [
   "numpy >= 2.0, < 3.0",
   "absl-py",
   "dm-env",
+  "optree",
   "typing-extensions",
   "pytest",
   "gymnasium >= 1.0.0"

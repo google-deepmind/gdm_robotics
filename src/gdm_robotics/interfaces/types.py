@@ -13,12 +13,33 @@
 # limitations under the License.
 """Types used throughout GDMR interfaces."""
 
-from typing import final, NamedTuple, TypeVar
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, final, NamedTuple, TypeVar
 
 import dm_env
 from dm_env import specs
 import numpy as np
-import tree
+import optree
+
+_T = TypeVar('_T')
+PyTree = (
+    _T
+    | Sequence['PyTree[_T]']
+    | Mapping[Any, 'PyTree[_T]']
+)
+
+
+def tree_map(fn: Callable[..., Any], *trees: PyTree[Any]) -> Any:
+  """Maps `fn` over pytrees, treating `None` as a leaf (dm-tree semantics)."""
+  return optree.tree_map(fn, *trees, none_is_leaf=True)  # pyrefly: ignore[bad-argument-type]
+
+
+def assert_same_structure(a: PyTree[Any], b: PyTree[Any]) -> None:
+  """Raises ValueError if `a` and `b` do not have the same pytree structure."""
+  sa = optree.tree_structure(a, none_is_leaf=True)  # pyrefly: ignore[bad-argument-type]
+  sb = optree.tree_structure(b, none_is_leaf=True)  # pyrefly: ignore[bad-argument-type]
+  if sa != sb:
+    raise ValueError(f'Structures do not match: {sa} != {sb}.')
 
 
 # Action spec type definition.
@@ -40,19 +61,19 @@ AnyArraySpec = TypeVar(
 
 # Action type definition.
 ArrayType = TypeVar('ArrayType', bound=np.typing.ArrayLike)
-ActionType = tree.Structure[ArrayType]
+ActionType = PyTree[ArrayType]
 
 # Policy state and extra output type definition.
 PolicyDataType = TypeVar('PolicyDataType')
 # These will be generic on the PolicyDataType in the Policy interface class.
-ExtraOutputStructure = tree.Structure
-StateStructure = tree.Structure
+ExtraOutputStructure = PyTree
+StateStructure = PyTree
 
 # Environment Spec types.
-ObservationSpec = tree.Structure[specs.Array]
-RewardSpec = tree.Structure[specs.Array]
-DiscountSpec = tree.Structure[specs.Array]
-ActionSpec = tree.Structure[AnyArraySpec]
+ObservationSpec = PyTree[specs.Array]
+RewardSpec = PyTree[specs.Array]
+DiscountSpec = PyTree[specs.Array]
+ActionSpec = PyTree[AnyArraySpec]
 
 # Spec of `step_type` in TimeStep.
 STEP_TYPE_SPEC = specs.BoundedArray(
@@ -89,9 +110,7 @@ def generate_valid_timestep_from_spec(spec: TimeStepSpec) -> dm_env.TimeStep:
   """
   # Default to FIRST for generated steps.
   step_type = np.array(dm_env.StepType.FIRST, dtype=np.uint8)
-  reward = tree.map_structure(lambda s: s.generate_value(), spec.reward)
-  discount = tree.map_structure(lambda s: s.generate_value(), spec.discount)
-  observation = tree.map_structure(
-      lambda s: s.generate_value(), spec.observation
-  )
+  reward = tree_map(lambda s: s.generate_value(), spec.reward)
+  discount = tree_map(lambda s: s.generate_value(), spec.discount)
+  observation = tree_map(lambda s: s.generate_value(), spec.observation)
   return dm_env.TimeStep(step_type, reward, discount, observation)

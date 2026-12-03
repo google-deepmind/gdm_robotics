@@ -30,7 +30,6 @@ from gdm_robotics.interfaces import types as gdmr_types
 import gymnasium
 from gymnasium import spaces
 import numpy as np
-import tree
 from typing_extensions import override
 
 
@@ -89,7 +88,7 @@ class GymnasiumEnvToGdmrEnvWrapper(
           or isinstance(s, specs.StringArray)
       )
 
-    self._action_spec = tree.map_structure(
+    self._action_spec = gdmr_types.tree_map(
         lambda s: gdmr_types.UnboundedArraySpec(s.shape, s.dtype, s.name)
         if not _is_concrete_spec(s)
         else s,
@@ -190,11 +189,11 @@ class GymnasiumEnvToGdmrEnvWrapper(
     return self._env
 
   def _ensure_observation_is_array(
-      self, observation: tree.Structure[Any]  # pyrefly: ignore[invalid-type-var]
-  ) -> tree.Structure[np.ndarray]:  # pyrefly: ignore[invalid-type-var]
+      self, observation: gdmr_types.PyTree[Any]
+  ) -> gdmr_types.PyTree[np.ndarray]:
     """Ensures that the observation is an array."""
-    tree.assert_same_structure(observation, self._observation_spec)
-    return tree.map_structure(
+    gdmr_types.assert_same_structure(observation, self._observation_spec)
+    return gdmr_types.tree_map(
         lambda v, s: np.asarray(v, dtype=s.dtype),
         observation,
         self._observation_spec,
@@ -204,7 +203,7 @@ class GymnasiumEnvToGdmrEnvWrapper(
 def convert_gym_space_to_spec(
     gym_space: gymnasium.Space,
     name: str | None = None,
-) -> tree.Structure[specs.Array]:  # pyrefly: ignore[bad-return, invalid-type-var]
+) -> gdmr_types.PyTree[specs.Array]:  # pyrefly: ignore[bad-return]
   """Converts a Gym space to a GDMR-compatible spec."""
   if isinstance(gym_space, spaces.Discrete):
     return specs.DiscreteArray(

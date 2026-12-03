@@ -18,7 +18,6 @@ from dm_env import specs
 from gdm_robotics.interfaces import environment as gdmr_environment
 from gdm_robotics.interfaces import types as gdmr_types
 import numpy as np
-import tree
 from typing_extensions import override
 
 
@@ -55,8 +54,8 @@ class DmEnvToGdmrEnvWrapper(
       arr.flags.writeable = False
       return arr  # pyrefly: ignore[bad-return]
 
-    self._zero_reward = tree.map_structure(_zero_like_spec, self._reward_spec)
-    self._zero_discount = tree.map_structure(
+    self._zero_reward = gdmr_types.tree_map(_zero_like_spec, self._reward_spec)
+    self._zero_discount = gdmr_types.tree_map(
         _zero_like_spec, self._discount_spec
     )
 
@@ -119,25 +118,27 @@ class DmEnvToGdmrEnvWrapper(
   def _enforce_timestep(self, timestep: dm_env.TimeStep) -> dm_env.TimeStep:
     """Enforces the timestep to be type-correct."""
     # Check that the reward and discount are consistent with the specs.
-    tree.assert_same_structure(timestep.reward, self._reward_spec)
-    tree.assert_same_structure(timestep.discount, self._discount_spec)
-    tree.assert_same_structure(timestep.observation, self._observation_spec)
+    gdmr_types.assert_same_structure(timestep.reward, self._reward_spec)
+    gdmr_types.assert_same_structure(timestep.discount, self._discount_spec)
+    gdmr_types.assert_same_structure(
+        timestep.observation, self._observation_spec
+    )
 
     timestep = timestep._replace(
         step_type=np.asarray(
             timestep.step_type, dtype=gdmr_types.STEP_TYPE_SPEC.dtype
         ),
-        reward=tree.map_structure(
+        reward=gdmr_types.tree_map(
             lambda v, s: np.asarray(v, dtype=s.dtype),
             timestep.reward,
             self._reward_spec,
         ),
-        discount=tree.map_structure(
+        discount=gdmr_types.tree_map(
             lambda v, s: np.asarray(v, dtype=s.dtype),
             timestep.discount,
             self._discount_spec,
         ),
-        observation=tree.map_structure(
+        observation=gdmr_types.tree_map(
             lambda v, s: np.asarray(v, dtype=s.dtype),
             timestep.observation,
             self._observation_spec,

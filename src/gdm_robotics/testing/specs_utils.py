@@ -19,8 +19,8 @@ import random
 import string
 import dm_env
 from dm_env import specs
+from gdm_robotics.interfaces import types as gdmr_types
 import numpy as np
-import tree
 
 
 @dataclasses.dataclass(frozen=True)
@@ -112,10 +112,10 @@ def valid_dict_value(spec: Mapping[str, specs.Array]) -> dict[str, np.ndarray]:
 
 
 def valid_value_for_spec(
-    spec: tree.Structure[specs.Array],  # pyrefly: ignore[invalid-type-var]
-) -> tree.Structure[np.ndarray]:  # pyrefly: ignore[invalid-type-var]
+    spec: gdmr_types.PyTree[specs.Array],
+) -> gdmr_types.PyTree[np.ndarray]:
   """Returns a value that adheres to the spec."""
-  return tree.map_structure(valid_primitive_value, spec)
+  return gdmr_types.tree_map(valid_primitive_value, spec)
 
 
 def zero_value(spec: specs.Array) -> np.ndarray:
