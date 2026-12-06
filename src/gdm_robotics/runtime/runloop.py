@@ -104,11 +104,12 @@ class Runloop:
     # Whether to (cleanly) stop the runloop.
     self._should_stop = threading.Event()
     if handle_sigint:
+      should_stop = self._should_stop
 
       def _handler(sig, frame):
         del sig, frame
         logging.info("Received SIGINT, stopping runloop.")
-        self._should_stop.set()
+        should_stop.set()
 
       self._sigint_handler = _SigintHandler(_handler)
     else:
@@ -241,11 +242,12 @@ class _SigintHandler:
         arguments, an integer representing the signal received, and the current
         stack frame.
     """
+    self._prev_sigint_signal = None
     self._prev_sigint_signal = signal.signal(
         signal.SIGINT,
         handler_fn,
     )
 
   def __del__(self):
-    if self._prev_sigint_signal:
+    if self._prev_sigint_signal is not None:
       signal.signal(signal.SIGINT, self._prev_sigint_signal)

@@ -13,6 +13,8 @@
 # limitations under the License.
 
 import dataclasses
+import gc
+import signal
 import threading
 from unittest import mock
 import dm_env
@@ -25,6 +27,22 @@ from absl.testing import absltest
 
 
 class RunloopTest(absltest.TestCase):
+
+  def test_releasing_runloop_restores_default_sigint_handler(self):
+    previous_handler = signal.signal(signal.SIGINT, signal.SIG_DFL)
+    self.addCleanup(signal.signal, signal.SIGINT, previous_handler)
+    runner = runloop.Runloop(
+        mock.create_autospec(gdmr_env.Environment),
+        mock.create_autospec(gdmr_policy.Policy),
+        [],
+        handle_sigint=True,
+    )
+    self.assertNotEqual(signal.getsignal(signal.SIGINT), signal.SIG_DFL)
+
+    del runner
+    gc.collect()
+
+    self.assertEqual(signal.getsignal(signal.SIGINT), signal.SIG_DFL)
 
   def test_single_episode(self):
     env = mock.create_autospec(gdmr_env.Environment)
