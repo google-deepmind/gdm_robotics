@@ -35,12 +35,14 @@ def random_one_dimensional_array(length: int | None = None) -> np.ndarray:
 
 
 def random_string(length: int | None = None) -> str:
-  length = length or random.randint(5, 10)
+  if length is None:
+    length = random.randint(5, 10)
   return "".join(random.choice(string.ascii_letters) for _ in range(length))
 
 
 def random_shape(ndims: int | None = None) -> tuple[int, ...]:
-  ndims = ndims or random.randint(1, 3)
+  if ndims is None:
+    ndims = random.randint(1, 3)
   return tuple([random.randint(1, 10) for _ in range(ndims)])
 
 
@@ -51,11 +53,13 @@ def random_dtype() -> type[np.floating]:
 def unit_array_spec(
     shape: tuple[int, ...] | None = None, name: str | None = None
 ) -> specs.BoundedArray:
-  shape = shape or random_shape()
+  if shape is None:
+    shape = random_shape()
   dtype = random.choice([np.float32, np.float64])
   minimum = np.zeros(shape=shape, dtype=dtype)
   maximum = np.ones(shape=shape, dtype=dtype)
-  name = name or random_string()
+  if name is None:
+    name = random_string()
   return specs.BoundedArray(shape, dtype, minimum, maximum, name)
 
 
@@ -68,8 +72,10 @@ def random_array_spec(
 ) -> specs.BoundedArray:
   """Create BoundedArray spec with unspecified parts randomized."""
 
-  shape = shape or random_shape()
-  name = name or random_string()
+  if shape is None:
+    shape = random_shape()
+  if name is None:
+    name = random_string()
   dtype = dtype or random.choice([np.float32, np.float64])
   if minimum is None:
     minimum = np.random.random(size=shape) * random.randint(0, 10)
@@ -141,7 +147,7 @@ def random_step_type() -> dm_env.StepType:
 
 def empty_timestep(step_type: dm_env.StepType | None = None) -> dm_env.TimeStep:
   return dm_env.TimeStep(
-      step_type=step_type or random_step_type(),
+      step_type=random_step_type() if step_type is None else step_type,
       reward=None,
       discount=None,
       observation={},
