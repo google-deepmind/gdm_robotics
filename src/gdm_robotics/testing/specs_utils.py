@@ -83,15 +83,9 @@ def random_array_spec(
 def valid_primitive_value(spec: specs.Array) -> np.ndarray:
   """Returns a random value that adheres to the spec."""
   if isinstance(spec, specs.StringArray):
-    if not spec.shape:
-      return np.array(random_string(), dtype=spec.string_type)
-    total_num_strings = int(np.prod(spec.shape))
-    random_strings_array = np.fromiter(
-        (random_string() for _ in range(total_num_strings)),
-        dtype=spec.string_type,
-        count=total_num_strings,
-    )
-    return random_strings_array.reshape(spec.shape)
+    # NumPy needs the generated values to infer the width of str and bytes.
+    values = [random_string() for _ in range(int(np.prod(spec.shape)))]
+    return np.asarray(values, dtype=spec.string_type).reshape(spec.shape)
   value = np.random.random(size=spec.shape).astype(spec.dtype)
   if isinstance(spec, specs.BoundedArray):
     # Clip specs to handle +/- np.inf in the specs. Cast the spec as the same
